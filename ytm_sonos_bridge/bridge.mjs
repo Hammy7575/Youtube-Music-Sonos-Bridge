@@ -10,6 +10,7 @@ for (const k of ['log','warn','error','info']) { const o = console[k].bind(conso
 import YouTubeCastReceiver, { Player, Constants } from 'yt-cast-receiver';
 
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 
 // Inside a HA add-on: options from /data/options.json, API via Supervisor.
 let opts = {};
@@ -32,10 +33,16 @@ if (!PLAYERS && (process.env.SONOS_ENTITY ?? opts.entity)) {
   }];
 }
 
-if (!HA_TOKEN || !PLAYERS) {
-  console.error(PLAYERS
+// Find Sonos speakers in Music Assistant by itself
+const AUTO = (process.env.AUTO_DISCOVER ?? String(opts.auto_discover ?? false)) === 'true';
+const EXCLUDE = new Set((opts.exclude ?? []).map((e) => String(e).trim()));
+const FIRST_PORT = 8765;
+const RESCAN_MS = 5 * 60 * 1000;
+
+if (!HA_TOKEN || (!PLAYERS && !AUTO)) {
+  console.error(PLAYERS || AUTO
     ? 'No Home Assistant token found.'
-    : 'No speakers set up yet. Open the Configuration tab, add at least one entry under "players" and start the app again.');
+    : 'No speakers set up yet. Open the Configuration tab, turn on "auto_discover" or add an entry under "players", and start the app again.');
   process.exit(1);
 }
 
@@ -408,7 +415,7 @@ class SonosPlayer extends Player {
 
 // ---------- Start ----------
 const receivers = [];
-for (const { entity, name, port, resync } of PLAYERS) {
+async function startSpeaker({ entity, name, port, resync }) {
   const player = new SonosPlayer(entity, name, resync);
   const receiver = new YouTubeCastReceiver(player, {
     app: { resetPlayerOnDisconnectPolicy: 'allExplicitlyDisconnected' },
@@ -438,6 +445,80 @@ for (const { entity, name, port, resync } of PLAYERS) {
   receivers.push(receiver);
   console.log(`"${name}" (${entity}) is ready as a cast target on port ${port}.`);
 }
+
+for (const p of PLAYERS ?? []) await startSpeaker(p);
+
+// ---------- Automatic discovery ----------
+const DISCOVER_TEMPLATE = `{% set ns = namespace(l=[]) %}
+{% for e in integration_entities('music_assistant') if e.startswith('media_player.')
+   and states[e] is not none and states(e) not in ['unavailable', 'unknown']
+   and (device_attr(e, 'manufacturer') or '') | lower == 'sonos' %}
+{% set ns.l = ns.l + [{'entity': e, 'name': state_attr(e, 'friendly_name') or e}] %}
+{% endfor %}{{ ns.l | to_json }}`;
+
+const usedEntities = new Set((PLAYERS ?? []).map((p) => p.entity));
+const usedNames = new Set((PLAYERS ?? []).map((p) => p.name));
+const usedPorts = new Set((PLAYERS ?? []).map((p) => Number(p.port)));
+
+async function findSonos() {
+  const res = await fetch(`${HA_URL}/api/template`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${HA_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ template: DISCOVER_TEMPLATE }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${await res.text()}`);
+  const list = JSON.parse(await res.text());
+  return list.sort((x, y) => (x.entity < y.entity ? -1 : 1));
+}
+
+const portIsFree = (port) => new Promise((resolve) => {
+  const srv = createServer();
+  srv.once('error', () => resolve(false));
+  srv.listen(port, () => srv.close(() => resolve(true)));
+});
+
+async function nextPort() {
+  for (let port = FIRST_PORT; port < FIRST_PORT + 200; port++) {
+    if (!usedPorts.has(port) && await portIsFree(port)) return port;
+  }
+  throw new Error('no free port found');
+}
+
+let hinted = false;
+async function discover() {
+  // Look more often at first: Music Assistant may still be starting.
+  let wait = process.uptime() < 300 ? 30000 : RESCAN_MS;
+  try {
+    for (const { entity, name: wanted } of await findSonos()) {
+      if (usedEntities.has(entity) || EXCLUDE.has(entity)) continue;
+      let name = wanted;
+      for (let n = 2; usedNames.has(name); n++) name = `${wanted} ${n}`;
+      const port = await nextPort();
+      usedEntities.add(entity);
+      usedNames.add(name);
+      usedPorts.add(port);
+      try {
+        console.log(`Found "${name}" (${entity})`);
+        await startSpeaker({ entity, name, port, resync: false });
+      } catch (e) {
+        console.error(`[${name}] could not be started, trying again later: ${e.message}`);
+        usedEntities.delete(entity);
+        usedNames.delete(name);
+        usedPorts.delete(port);
+      }
+    }
+    if (!usedEntities.size) {
+      wait = 15000;
+      if (!hinted) console.log('No Sonos speakers found in Music Assistant yet, still looking ...');
+      hinted = true;
+    }
+  } catch (e) {
+    wait = 15000;
+    console.warn(`Search for speakers failed, trying again: ${e.message}`);
+  }
+  setTimeout(discover, wait);
+}
+if (AUTO) await discover();
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, async () => {

@@ -5,9 +5,15 @@ configuration:
   tv_code:
     name: Show TV codes
     description: Shows a pairing code for each speaker in the log and as a notification.
+  auto_discover:
+    name: Add Sonos automatically
+    description: "Offers every Sonos speaker in Music Assistant for casting. New speakers show up within about five minutes."
+  exclude:
+    name: Excluded speakers
+    description: "Entities that should not appear in the cast list, for example media_player.bathroom"
   players:
     name: Speakers
-    description: One entry per speaker. Use the entity that belongs to Music Assistant, and a different port for each speaker.
+    description: "Only needed for your own names, for speakers from other brands or when automatic adding is off. Use the entity that belongs to Music Assistant, and a different port for each speaker."
     fields:
       entity:
         name: Entity

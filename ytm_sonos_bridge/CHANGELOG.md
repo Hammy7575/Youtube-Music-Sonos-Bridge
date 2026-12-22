@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- New: finds all Sonos speakers in Music Assistant by itself (option `auto_discover`)
+- New: `exclude` keeps speakers out of the cast list
+- Speakers entered by hand still work and take priority
+
 ## 1.0.0
 
 First public version.

@@ -8,7 +8,8 @@ Music. Die Anleitung auf Deutsch steht in der [Dokumentation](ytm_sonos_bridge/D
 
 ## Features
 
-- Several speakers, set up in the app configuration
+- Finds all Sonos speakers in Music Assistant by itself
+- Speakers from other brands can be added by hand
 - Queue, skip, seek and volume from the YouTube Music app
 - Music keeps playing when the phone goes to sleep
 - Returns to your queue when Music Assistant adds other tracks (optional)
@@ -24,9 +25,10 @@ Home Assistant OS or Supervised, and Music Assistant with YouTube Music as a pro
 1. Click the button, or add `https://github.com/Hammy7575/Youtube-Music-Sonos-Bridge`
    as a repository in the app store of Home Assistant.
 2. Install **YTM Sonos Bridge**. The first installation takes a few minutes.
-3. Add your speakers in the **Configuration** tab. See the
-   [documentation](ytm_sonos_bridge/DOCS.md).
-4. Start the app and tap the cast icon in YouTube Music.
+3. Start the app. It finds your Sonos speakers by itself.
+4. Close and reopen YouTube Music and tap the cast icon.
+
+More in the [documentation](ytm_sonos_bridge/DOCS.md).
 
 ## Good to know
 

@@ -16,7 +16,20 @@ the tracks from the app and plays them through Music Assistant.
 Try this first: play a YouTube Music track on the speaker in Music Assistant.
 If that does not work, the bridge will not work either.
 
-## Set up your speakers
+## Start
+
+Install the app and start it. It finds all **Sonos** speakers in Music Assistant
+and gives them the name they have in Home Assistant. The log shows one line per speaker:
+`"Living room" (media_player.living_room) is ready as a cast target on port 8765.`
+
+Then close the YouTube Music app completely, open it again and tap the cast icon.
+
+To keep a speaker out of the list, add its entity under `exclude`.
+
+## Set up speakers by hand
+
+You need this for speakers from other brands, for your own names, or for `resync`.
+Entries made by hand take priority over the automatic ones.
 
 1. Go to **Settings > Devices & services > Music Assistant** and open your speaker.
    Note its media player entity, for example `media_player.living_room`.
@@ -27,6 +40,8 @@ If that does not work, the bridge will not work either.
    ```yaml
    media_template: "ytmusic://track/{id}"
    tv_code: false
+   auto_discover: true
+   exclude: []
    players:
      - entity: media_player.living_room
        name: Living room
@@ -37,12 +52,12 @@ If that does not work, the bridge will not work either.
        port: 8766
    ```
 
-3. Save and start the app. The log shows one line per speaker:
-   `"Living room" (media_player.living_room) is ready as a cast target on port 8765.`
-4. Close the YouTube Music app completely, open it again and tap the cast icon.
+3. Save and restart the app.
 
 | Option | Meaning |
 |---|---|
+| `auto_discover` | Adds all Sonos speakers from Music Assistant. New ones show up within about five minutes. |
+| `exclude` | List of entities that should not appear in the cast list |
 | `entity` | Media player from Music Assistant |
 | `name` | Name in the cast list, free choice |
 | `port` | Any free port, **different for each speaker** |
@@ -52,7 +67,8 @@ If that does not work, the bridge will not work either.
 
 ## Problems
 
-**The speaker is not in the cast list.** Check that the phone is in the same
+**The speaker is not in the cast list.** Look in the log whether it was found. It
+must be available in Music Assistant. Check that the phone is in the same
 network and not on VPN, and that each speaker has its own port.
 
 **"The requested media item could not be found" for every track.** Your YouTube
@@ -90,7 +106,20 @@ Deine Lautsprecher erscheinen in der Cast-Liste der YouTube-Music-App. Die Bridg
 Probier zuerst: Spiel in Music Assistant einen Titel von YouTube Music auf dem
 Lautsprecher ab. Geht das nicht, geht auch die Bridge nicht.
 
-## Lautsprecher einrichten
+## Starten
+
+Installier die App und starte sie. Sie findet alle **Sonos**-Lautsprecher in Music
+Assistant und übernimmt deren Namen aus Home Assistant. Im Log steht für jeden
+Lautsprecher eine Zeile mit `is ready as a cast target`.
+
+Danach die YouTube-Music-App ganz schließen, neu öffnen und auf das Cast-Symbol tippen.
+
+Soll ein Lautsprecher nicht in der Liste stehen, trag seine Entität bei `exclude` ein.
+
+## Lautsprecher von Hand einrichten
+
+Das brauchst du für andere Marken, für eigene Namen oder für `resync`. Eigene
+Einträge haben Vorrang vor den automatischen.
 
 1. Öffne unter **Einstellungen > Geräte & Dienste > Music Assistant** deinen
    Lautsprecher und notier dir die Media-Player-Entität, z. B.
@@ -101,6 +130,8 @@ Lautsprecher ab. Geht das nicht, geht auch die Bridge nicht.
    ```yaml
    media_template: "ytmusic://track/{id}"
    tv_code: false
+   auto_discover: true
+   exclude: []
    players:
      - entity: media_player.wohnzimmer
        name: Wohnzimmer
@@ -111,12 +142,12 @@ Lautsprecher ab. Geht das nicht, geht auch die Bridge nicht.
        port: 8766
    ```
 
-3. Speichern und die App starten. Im Log steht für jeden Lautsprecher eine Zeile
-   mit `is ready as a cast target`.
-4. Die YouTube-Music-App ganz schließen, neu öffnen und auf das Cast-Symbol tippen.
+3. Speichern und die App neu starten.
 
 | Option | Bedeutung |
 |---|---|
+| `auto_discover` | Fügt alle Sonos-Lautsprecher aus Music Assistant hinzu. Neue kommen nach etwa fünf Minuten dazu. |
+| `exclude` | Liste der Entitäten, die nicht in der Cast-Liste erscheinen sollen |
 | `entity` | Media Player von Music Assistant |
 | `name` | Name in der Cast-Liste, frei wählbar |
 | `port` | Freier Port, **für jeden Lautsprecher ein anderer** |
@@ -126,7 +157,8 @@ Lautsprecher ab. Geht das nicht, geht auch die Bridge nicht.
 
 ## Probleme
 
-**Der Lautsprecher fehlt in der Cast-Liste.** Ist das Handy im selben Netz und
+**Der Lautsprecher fehlt in der Cast-Liste.** Schau im Log, ob er gefunden wurde. Er
+muss in Music Assistant verfügbar sein. Ist das Handy im selben Netz und
 nicht im VPN? Hat jeder Lautsprecher einen eigenen Port?
 
 **„The requested media item could not be found“ bei jedem Titel.** Deine

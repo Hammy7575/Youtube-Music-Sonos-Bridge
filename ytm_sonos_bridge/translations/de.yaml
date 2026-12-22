@@ -5,9 +5,15 @@ configuration:
   tv_code:
     name: TV-Codes anzeigen
     description: Zeigt für jeden Lautsprecher einen Kopplungscode im Log und als Benachrichtigung.
+  auto_discover:
+    name: Sonos automatisch hinzufügen
+    description: "Bietet jeden Sonos-Lautsprecher aus Music Assistant zum Casten an. Neue Lautsprecher kommen nach etwa fünf Minuten dazu."
+  exclude:
+    name: Ausgeschlossene Lautsprecher
+    description: "Entitäten, die nicht in der Cast-Liste erscheinen sollen, z. B. media_player.badezimmer"
   players:
     name: Lautsprecher
-    description: Ein Eintrag pro Lautsprecher. Nimm die Entität von Music Assistant und für jeden Lautsprecher einen anderen Port.
+    description: "Nur nötig für eigene Namen, für andere Marken oder wenn das automatische Hinzufügen aus ist. Nimm die Entität von Music Assistant und für jeden Lautsprecher einen anderen Port."
     fields:
       entity:
         name: Entität
