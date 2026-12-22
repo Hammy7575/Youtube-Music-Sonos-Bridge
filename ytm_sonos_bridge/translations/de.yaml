@@ -1,0 +1,23 @@
+configuration:
+  media_template:
+    name: Titeladresse
+    description: So findet Music Assistant einen Titel von YouTube Music. Nur ändern, wenn Titel nicht gefunden werden (siehe Dokumentation).
+  tv_code:
+    name: TV-Codes anzeigen
+    description: Zeigt für jeden Lautsprecher einen Kopplungscode im Log und als Benachrichtigung.
+  players:
+    name: Lautsprecher
+    description: Ein Eintrag pro Lautsprecher. Nimm die Entität von Music Assistant und für jeden Lautsprecher einen anderen Port.
+    fields:
+      entity:
+        name: Entität
+        description: Media Player von Music Assistant, z. B. media_player.wohnzimmer
+      name:
+        name: Name
+        description: Name in der Cast-Liste der YouTube-Music-App
+      port:
+        name: Port
+        description: Freier Port, für jeden Lautsprecher ein anderer, z. B. 8765
+      resync:
+        name: Zurück zu meiner Liste
+        description: Springt zurück zu deiner Liste, wenn Music Assistant andere Titel spielt

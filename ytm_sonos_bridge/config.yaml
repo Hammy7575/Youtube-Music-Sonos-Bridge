@@ -1,0 +1,24 @@
+name: YTM Sonos Bridge
+version: "1.0.0"
+slug: ytm_sonos_bridge
+description: Cast from the YouTube Music app to Sonos via Music Assistant
+url: https://github.com/Hammy7575/Youtube-Music-Sonos-Bridge
+arch: [aarch64, amd64]
+stage: experimental
+init: false
+startup: application
+boot: auto
+host_network: true
+homeassistant_api: true
+options:
+  media_template: "ytmusic://track/{id}"
+  tv_code: false
+  players: []
+schema:
+  media_template: str
+  tv_code: bool
+  players:
+    - entity: str
+      name: str
+      port: port
+      resync: bool?

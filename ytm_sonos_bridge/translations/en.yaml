@@ -1,0 +1,23 @@
+configuration:
+  media_template:
+    name: Track address
+    description: How Music Assistant finds a YouTube Music track. Leave it as it is unless tracks are not found (see Documentation).
+  tv_code:
+    name: Show TV codes
+    description: Shows a pairing code for each speaker in the log and as a notification.
+  players:
+    name: Speakers
+    description: One entry per speaker. Use the entity that belongs to Music Assistant, and a different port for each speaker.
+    fields:
+      entity:
+        name: Entity
+        description: Music Assistant media player, for example media_player.living_room
+      name:
+        name: Name
+        description: Name in the cast list of the YouTube Music app
+      port:
+        name: Port
+        description: Free port, different for each speaker, for example 8765
+      resync:
+        name: Return to my queue
+        description: Goes back to your YouTube Music queue when Music Assistant plays other tracks
