@@ -27,3 +27,6 @@ configuration:
       resync:
         name: Zurück zu meiner Liste
         description: Springt zurück zu deiner Liste, wenn Music Assistant andere Titel spielt
+      blocked_by:
+        name: Gesperrt durch
+        description: Solange dieses Gerät an ist, wird Casten abgelehnt, z. B. media_player.fernseher

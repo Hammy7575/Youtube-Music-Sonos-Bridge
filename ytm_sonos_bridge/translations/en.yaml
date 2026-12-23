@@ -27,3 +27,6 @@ configuration:
       resync:
         name: Return to my queue
         description: Goes back to your YouTube Music queue when Music Assistant plays other tracks
+      blocked_by:
+        name: Blocked by
+        description: While this device is on, casting is refused, for example media_player.tv

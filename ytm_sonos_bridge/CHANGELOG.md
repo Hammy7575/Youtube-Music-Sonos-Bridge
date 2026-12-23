@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- New: `blocked_by` locks a speaker while another device, such as the TV, is on
+
 ## 1.1.1
 
 - Fixed: with `resync` on, music started again by itself when the speaker switched

@@ -76,11 +76,14 @@ class SonosPlayer extends Player {
 
   #resync;               // MA plays a foreign track → go back to the YTM queue
 
-  constructor(entity, name, resync = false) {
+  #blockedBy;            // while this entity (e.g. the TV) is on: no casting
+
+  constructor(entity, name, resync = false, blockedBy = '') {
     super();
     this.#entity = entity;
     this.#name = name;
     this.#resync = !!resync;
+    this.#blockedBy = String(blockedBy ?? '').trim();
     this.#timer = setInterval(() => this.#poll().catch((e) => console.warn(`[${this.#name}] ${e.message}`)), POLL_MS);
   }
 
@@ -230,6 +233,23 @@ class SonosPlayer extends Player {
     }
   }
 
+  // True while the TV is on. Music of this cast that is already playing may go on.
+  async #blocked() {
+    if (!this.#blockedBy) return false;
+    try {
+      const [tv, me] = await Promise.all([haState(this.#blockedBy), haState(this.#entity)]);
+      if (['off', 'standby', 'unavailable', 'unknown'].includes(tv.state)) return false;
+      const cid = String(me.attributes?.media_content_id ?? '');
+      const ours = [this.#currentId, ...this.#maAhead, ...this.#maBehind].filter(Boolean);
+      if (me.state === 'playing' && ours.some((id) => cid.includes(id))) return false;
+    } catch (e) {
+      console.warn(`[${this.#name}] blocked_by: ${e.message}`);
+      return false; // better play than be stuck because of a wrong entity
+    }
+    console.log(`[${this.#name}] 🔒 ${this.#blockedBy} is on, casting is blocked`);
+    return true;
+  }
+
   #mediaId(id) { return MEDIA_TEMPLATE.replace('{id}', id); }
 
   // Make sure the track after `id` in the YTM queue is next in MA, so MA can
@@ -263,6 +283,11 @@ class SonosPlayer extends Player {
   }
 
   async doPlay(video, position) {
+    if (!this.#autoAdvanceTo && await this.#blocked()) {
+      this.#playNo++;
+      this.#expectPlaying = false;
+      return false;
+    }
     this.#seenNext = 0;
     this.#idleEnded = 0;
     this.#started = false;
@@ -350,7 +375,7 @@ class SonosPlayer extends Player {
   }
 
   async doPause()  { if (this.#autoAdvanceTo) return true; await haService(this.#entity, 'media_player', 'media_pause', {}); return true; }
-  async doResume() { await haService(this.#entity, 'media_player', 'media_play', {});  return true; }
+  async doResume() { if (await this.#blocked()) return false; await haService(this.#entity, 'media_player', 'media_play', {});  return true; }
   async doStop()   {
     if (this.#autoAdvanceTo) return true;
     // Deferred: the app calls stop() right before every play(). Only really
@@ -437,8 +462,8 @@ class SonosPlayer extends Player {
 
 // ---------- Start ----------
 const receivers = [];
-async function startSpeaker({ entity, name, port, resync }) {
-  const player = new SonosPlayer(entity, name, resync);
+async function startSpeaker({ entity, name, port, resync, blocked_by }) {
+  const player = new SonosPlayer(entity, name, resync, blocked_by);
   const receiver = new YouTubeCastReceiver(player, {
     app: { resetPlayerOnDisconnectPolicy: 'allExplicitlyDisconnected' },
     device: { name, screenName: name },

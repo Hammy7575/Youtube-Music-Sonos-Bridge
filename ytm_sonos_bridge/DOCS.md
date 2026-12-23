@@ -61,7 +61,8 @@ Entries made by hand take priority over the automatic ones.
 | `entity` | Media player from Music Assistant |
 | `name` | Name in the cast list, free choice |
 | `port` | Any free port, **different for each speaker** |
-| `resync` | Optional. Returns to your queue when Music Assistant plays other tracks. If you start something else directly in Music Assistant during a cast, it is replaced. |
+| `resync` | Optional. Returns to your queue when Music Assistant plays other tracks. If another track is started directly in Music Assistant during a cast, it is replaced. TV sound, line-in and radio are left alone. |
+| `blocked_by` | Optional. A device that locks the speaker while it is on, for example `media_player.tv`. Casts are refused until it is off. Music that is already playing goes on. |
 | `media_template` | How a track is found in Music Assistant, `{id}` is the video ID |
 | `tv_code` | Shows a pairing code per speaker. Pairing is lost when the app restarts. |
 
@@ -151,7 +152,8 @@ Einträge haben Vorrang vor den automatischen.
 | `entity` | Media Player von Music Assistant |
 | `name` | Name in der Cast-Liste, frei wählbar |
 | `port` | Freier Port, **für jeden Lautsprecher ein anderer** |
-| `resync` | Optional. Springt zurück zu deiner Liste, wenn Music Assistant andere Titel spielt. Startest du während des Castens etwas direkt in Music Assistant, wird es ersetzt. |
+| `resync` | Optional. Springt zurück zu deiner Liste, wenn Music Assistant andere Titel spielt. Startet während des Castens ein anderer Titel direkt in Music Assistant, wird er ersetzt. Fernsehton, Line-in und Radio bleiben unberührt. |
+| `blocked_by` | Optional. Ein Gerät, das den Lautsprecher sperrt, solange es an ist, z. B. `media_player.fernseher`. Casten wird abgelehnt, bis es aus ist. Bereits laufende Musik läuft weiter. |
 | `media_template` | So wird ein Titel in Music Assistant gefunden, `{id}` ist die Video-ID |
 | `tv_code` | Zeigt je Lautsprecher einen Kopplungscode. Nach einem Neustart der App ist die Kopplung weg. |
 
