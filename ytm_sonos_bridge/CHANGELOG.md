@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed: with `resync` on, music started again by itself when the speaker switched
+  to TV sound (HDMI eARC). The bridge now leaves the speaker alone when it plays TV
+  sound, line-in or radio.
+- Fixed: ending the cast no longer stops the TV sound
+
 ## 1.1.0
 
 - New: finds all Sonos speakers in Music Assistant by itself (option `auto_discover`)

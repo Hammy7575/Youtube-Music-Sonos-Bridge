@@ -99,6 +99,7 @@ class SonosPlayer extends Player {
   #deadSkips = 0;         // unplayable tracks skipped in a row
   #playNo = 0;            // counts play requests; an older one gives way
   #foreign = 0;           // polls in a row showing a track that is not ours
+  #elsewhere = false;     // speaker plays TV sound, line-in or radio
 
   #volumeHold = 0;        // until then trust the volume set by the app
   #volumeWanted = null;   // newest volume from the app, not sent yet
@@ -128,7 +129,28 @@ class SonosPlayer extends Player {
     if (now === 'playing' && this.#currentId && cid.includes(this.#currentId)) {
       this.#started = true;
       this.#deadSkips = 0;
+      // Our track plays again after the speaker was used for something else.
+      if (settled && !this.#advancing && !this.#expectPlaying) {
+        this.#expectPlaying = true;
+        if (this.status === S.PAUSED) await this.notifyExternalStateChange(S.PLAYING);
+      }
     }
+
+    // The speaker plays something that is no track at all (TV sound over HDMI,
+    // line-in, radio): somebody uses it for something else. Never take it back.
+    const ours = [this.#currentId, ...this.#maAhead, ...this.#maBehind].filter(Boolean);
+    this.#elsewhere = now === 'playing' && !!cid && !cid.includes('://track/')
+        && !ours.some((id) => cid.includes(id));
+    if (settled && this.#elsewhere) {
+      if (this.#expectPlaying) {
+        console.log(`[${this.#name}] ⏸ speaker is used for something else (${cid}), hands off`);
+      }
+      this.#expectPlaying = false;
+      this.#seenNext = this.#foreign = this.#idleEnded = 0;
+      if (this.status === S.PLAYING) await this.notifyExternalStateChange(S.PAUSED);
+      return;
+    }
+
     const onNext = settled && nextId && now === 'playing' && cid.includes(nextId)
         && !cid.includes(this.#currentId);
     // MA may flash the next track for a moment while skipping → confirm twice.
@@ -148,7 +170,6 @@ class SonosPlayer extends Player {
 
     // MA plays a track that is not from the YTM queue (e.g. "Don't stop the
     // music" filled up the queue) → go back to the next track of the YTM queue.
-    const ours = [this.#currentId, ...this.#maAhead, ...this.#maBehind].filter(Boolean);
     const foreign = this.#resync && settled && now === 'playing' && this.#expectPlaying
         && this.#currentId && cid && !ours.some((id) => cid.includes(id))
         && !this.#advancing && this.status === S.PLAYING;
@@ -342,6 +363,7 @@ class SonosPlayer extends Player {
       this.#maAhead = [];
       this.#maBehind = [];
       this.#currentId = null;
+      if (this.#elsewhere) return; // don't cut off the TV sound
       try { await haService(this.#entity, 'media_player', 'media_stop', {}); }
       catch (e) { console.warn(`[${this.#name}] stop: ${e.message}`); }
     }, 1500);

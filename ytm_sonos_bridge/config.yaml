@@ -1,5 +1,5 @@
 name: YTM Sonos Bridge
-version: "1.1.0"
+version: "1.1.1"
 slug: ytm_sonos_bridge
 description: Cast from the YouTube Music app to Sonos via Music Assistant
 url: https://github.com/Hammy7575/Youtube-Music-Sonos-Bridge
