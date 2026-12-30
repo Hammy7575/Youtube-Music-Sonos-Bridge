@@ -7,7 +7,7 @@ for (const k of ['log','warn','error','info']) { const o = console[k].bind(conso
 // Start:    HA_URL=http://homeassistant.local:8123 HA_TOKEN=xxx \
 //           SONOS_ENTITY=media_player.living_room node bridge.mjs
 
-import YouTubeCastReceiver, { Player, Constants } from 'yt-cast-receiver';
+import YouTubeCastReceiver, { Player, Constants, DefaultLogger } from 'yt-cast-receiver';
 
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -461,19 +461,73 @@ class SonosPlayer extends Player {
 }
 
 // ---------- Start ----------
-const receivers = [];
-async function startSpeaker({ entity, name, port, resync, blocked_by }) {
-  const player = new SonosPlayer(entity, name, resync, blocked_by);
+// The library gives up for good when YouTube is out of reach for a minute or two.
+// Then a fresh receiver is built, again and again until YouTube answers.
+const RETRY_FIRST_MS = Number(process.env.RETRY_FIRST_MS ?? 10 * 1000);
+const RETRY_MAX_MS = 5 * 60 * 1000;
+const STUCK_MS = Number(process.env.STUCK_MS ?? 2 * 60 * 1000);
+const speakers = [];
+
+// Library logger that also notices when a session is lost and never comes back.
+class WatchLogger extends DefaultLogger {
+  #lost = new Map();
+  #onStuck;
+  constructor(onStuck) { super(); this.#onStuck = onStuck; }
+  error(...msg) {
+    super.error(...msg);
+    const app = /\((.+?)\) RPC connection terminated/.exec(String(msg[0]))?.[1];
+    if (app && !this.#lost.has(app)) this.#lost.set(app, setTimeout(this.#onStuck, STUCK_MS));
+  }
+  debug(...msg) {
+    super.debug(...msg);
+    const app = /\((.+?)\) Session established/.exec(String(msg[0]))?.[1];
+    if (app) { clearTimeout(this.#lost.get(app)); this.#lost.delete(app); }
+  }
+  clear() { for (const t of this.#lost.values()) clearTimeout(t); this.#lost.clear(); }
+}
+
+async function startSpeaker(cfg) {
+  const player = new SonosPlayer(cfg.entity, cfg.name, cfg.resync, cfg.blocked_by);
+  const speaker = { ...cfg, player, receiver: null, tries: 0 };
+  speakers.push(speaker);
+  await connect(speaker);
+}
+
+async function connect(speaker) {
+  const { entity, name, port, player } = speaker;
+  let done = false; // this receiver is given up, a new one takes over
+  let since = 0;
+  const again = async (why) => {
+    if (done || stopping) return;
+    done = true;
+    logger.clear();
+    if (since && Date.now() - since > RETRY_MAX_MS) speaker.tries = 0;
+    const wait = Math.min(RETRY_FIRST_MS * 2 ** speaker.tries++, RETRY_MAX_MS);
+    console.warn(`[${name}] ${why}, trying again in ${Math.round(wait / 1000)} s`);
+    // Free the port in case the library did not finish cleaning up.
+    if (receiver.status === Constants.STATUSES.RUNNING) await receiver.stop().catch(() => {});
+    setTimeout(() => { if (!stopping) connect(speaker); }, wait);
+  };
+  const logger = new WatchLogger(() => again('connection to YouTube is stuck'));
   const receiver = new YouTubeCastReceiver(player, {
     app: { resetPlayerOnDisconnectPolicy: 'allExplicitlyDisconnected' },
     device: { name, screenName: name },
     dial: { port: Number(port) },
     dataStore: false,
+    logger,
   });
+  speaker.receiver = receiver;
   receiver.on('senderConnect', (s) => console.log(`[${name}] Connected: ${s.name ?? 'sender'}`));
   receiver.on('senderDisconnect', (s, implicit) =>
     console.log(`[${name}] Disconnected${implicit ? ' (out of range)' : ''}`));
-  await receiver.start();
+  receiver.on('terminate', () => again('connection to YouTube lost'));
+  try {
+    await receiver.start();
+  } catch (e) {
+    return again(`could not be started (${e.message})`);
+  }
+  if (done) return;
+  since = Date.now();
   // Optional: pairing with a TV code (the code changes every few minutes)
   if (TV_CODE) {
     const pairing = receiver.getPairingCodeRequestService();
@@ -489,10 +543,10 @@ async function startSpeaker({ entity, name, port, resync, blocked_by }) {
     pairing.on('error', (e) => console.error(`[${name}] TV code error: ${e?.message ?? e}`));
     pairing.start();
   }
-  receivers.push(receiver);
   console.log(`"${name}" (${entity}) is ready as a cast target on port ${port}.`);
 }
 
+let stopping = false;
 for (const p of PLAYERS ?? []) await startSpeaker(p);
 
 // ---------- Automatic discovery ----------
@@ -544,15 +598,8 @@ async function discover() {
       usedEntities.add(entity);
       usedNames.add(name);
       usedPorts.add(port);
-      try {
-        console.log(`Found "${name}" (${entity})`);
-        await startSpeaker({ entity, name, port, resync: false });
-      } catch (e) {
-        console.error(`[${name}] could not be started, trying again later: ${e.message}`);
-        usedEntities.delete(entity);
-        usedNames.delete(name);
-        usedPorts.delete(port);
-      }
+      console.log(`Found "${name}" (${entity})`);
+      await startSpeaker({ entity, name, port, resync: false });
     }
     if (!usedEntities.size) {
       wait = 15000;
@@ -569,7 +616,8 @@ if (AUTO) await discover();
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, async () => {
-    await Promise.allSettled(receivers.map((r) => r.stop()));
+    stopping = true;
+    await Promise.allSettled(speakers.map((s) => s.receiver?.stop()));
     process.exit(0);
   });
 }

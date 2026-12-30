@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- Fixed: after an internet outage the speakers stayed away from the cast list until the
+  app was restarted. The bridge now signs in again by itself (first try after 10
+  seconds, then less and less often, at least every five minutes).
+- Fixed: the app no longer stops when there is no internet at startup
+
 ## 1.2.0
 
 - New: `blocked_by` locks a speaker while another device, such as the TV, is on

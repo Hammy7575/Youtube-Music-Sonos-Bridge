@@ -68,6 +68,10 @@ Entries made by hand take priority over the automatic ones.
 
 ## Problems
 
+**The speakers are gone after an internet outage.** The bridge signs in again by itself.
+It can take up to five minutes once the internet is back. Then close the YouTube Music
+app completely and open it again.
+
 **The speaker is not in the cast list.** Look in the log whether it was found. It
 must be available in Music Assistant. Check that the phone is in the same
 network and not on VPN, and that each speaker has its own port.

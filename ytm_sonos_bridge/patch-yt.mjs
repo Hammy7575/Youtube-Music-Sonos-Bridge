@@ -17,5 +17,12 @@ ${S}.secret = ${P}.screenIdSecret = g.screenIdSecret;
 const { screenId, screenIdSecret } = text.startsWith("{") ? JSON.parse(text) : { screenId: text };
 if (!screenId) { throw Error("Unexpected screen Id response");
 }`,1],["return screenId;","return { screenId, screenIdSecret };",1]]);
+// A receiver that was given up must stay down. Without this its sessions come back
+// in the background and keep connections to YouTube open.
+const E=`await __classPrivateFieldGet(this, _Session_rpcConnection, "f").connect();`;
+p("app/YouTubeApp.js",[["session.removeAllListeners();","session.removeAllListeners();\n            session.dead = true;",2]]);
+p("app/Session.js",[["const smTask = task;","if (this.dead) { task.cancel(); return; }\n            const smTask = task;",1],
+[E,`if (!this.dead) ${E}`,1],
+[`__classPrivateFieldSet(this, _Session_status, ${Q}refreshing${Q}, "f");`,`if (this.dead) return;\n    __classPrivateFieldSet(this, _Session_status, ${Q}refreshing${Q}, "f");`,1]]);
 console.log("yt-cast-receiver patched");
 } else console.log("yt-cast-receiver "+v+": nothing to patch");
